@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pants Labyrinth × Braze — Live Console</title>
+<style>
+  :root{
+    --purple:#4A2E6F;
+    --purple-dark:#241C36;
+    --coral:#FF6B5B;
+    --gold:#D99A1B;
+    --teal:#1F8E84;
+    --ink:#1F1B24;
+    --muted:#6B6575;
+    --line:#E7E2EF;
+    --card:#F7F5FA;
+    --paper:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--purple-dark);
+    color:var(--ink);
+    font-family:-apple-system,"Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+  }
+  /* ---- Top bar ---- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 28px;
+    background:var(--purple-dark);
+    color:#fff;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:19px;
+    letter-spacing:0.01em;
+  }
+  .brand b{color:var(--gold);font-weight:700;}
+  .clock-wrap{display:flex;align-items:center;gap:14px;}
+  .clock{
+    font-variant-numeric:tabular-nums;
+    font-size:26px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    min-width:88px;
+    text-align:center;
+  }
+  .clock.warn{color:var(--coral);}
+  .clock-controls{display:flex;gap:6px;}
+  .clock-controls button{
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.2);
+    color:#fff;
+    border-radius:6px;
+    padding:6px 10px;
+    font-size:12px;
+    cursor:pointer;
+  }
+  .clock-controls button:hover{background:rgba(255,255,255,0.2);}
+  .segment-label{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#C9BEDF;}
+
+  /* ---- Layout ---- */
+  .body{
+    display:flex;
+    flex:1;
+  }
+  nav.rail{
+    width:220px;
+    flex-shrink:0;
+    border-right:1px solid var(--line);
+    padding:22px 0;
+  }
+  .step{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    text-align:left;
+    background:none;
+    border:none;
+    padding:13px 22px;
+    cursor:pointer;
+    font-size:14.5px;
+    color:var(--muted);
+    font-family:inherit;
+    border-left:3px solid transparent;
+  }
+  .step .n{
+    width:22px;height:22px;border-radius:50%;
+    background:var(--line);color:var(--muted);
+    font-size:11.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .step.active{color:var(--ink);font-weight:700;border-left-color:var(--coral);background:var(--card);}
+  .step.active .n{background:var(--coral);color:#fff;}
+  .step:hover:not(.active){background:#FBFAFD;}
+
+  main{flex:1;padding:36px 40px 60px;min-width:0;}
+  .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:0.09em;color:var(--muted);margin-bottom:6px;}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:30px;margin:0 0 6px;
+    color:var(--ink);
+  }
+  .sub{color:var(--muted);font-size:14.5px;margin-bottom:28px;max-width:640px;line-height:1.5;}
+
+  /* Thread banner */
+  .thread-banner{
+    background:var(--purple);
+    color:#fff;
+    border-radius:10px;
+    padding:14px 18px;
+    margin-bottom:26px;
+    font-size:14px;
+    display:none;
+    align-items:center;
+    gap:10px;
+  }
+  .thread-banner.show{display:flex;}
+  .thread-banner .tag{
+    background:var(--gold);color:var(--purple-dark);
+    font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:5px;flex-shrink:0;
+  }
+
+  /* Cards */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:20px;
+  }
+  .card h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:10px;}
+  .badge{
+    width:26px;height:26px;border-radius:50%;
+    color:#fff;font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .card p{margin:0;font-size:12.8px;color:var(--muted);line-height:1.5;}
+
+  /* Discovery */
+  .qcard{background:var(--card);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
+  .qcard-head{display:flex;align-items:flex-start;gap:12px;}
+  .qcard-head label{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;}
+  .qcard-head input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex-shrink:0;margin-top:2px;}
+  .qtitle{font-size:14px;font-weight:700;}
+  .qcard.done{opacity:0.55;}
+  .qtext{font-size:12.8px;color:var(--muted);margin:6px 0 10px 28px;line-height:1.5;}
+  .qcard textarea{
+    width:calc(100% - 28px);margin-left:28px;
+    border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;font-family:inherit;font-size:12.5px;
+    resize:vertical;min-height:44px;color:var(--ink);
+  }
+  .qcard textarea:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  .progress-line{font-size:12.5px;color:var(--muted);margin-bottom:18px;}
+  .progress-track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:22px;}
+  .progress-fill{height:100%;background:var(--teal);width:0%;transition:width .3s;}
+
+  .thread-input-wrap{margin-top:24px;border-top:1px solid var(--line);padding-top:20px;}
+  .thread-input-wrap label{font-size:13px;font-weight:700;display:block;margin-bottom:8px;}
+  .thread-input-wrap input{
+    width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;
+    font-family:inherit;font-size:14px;color:var(--ink);
+  }
+  .thread-input-wrap input:focus{outline:2px solid var(--coral);outline-offset:1px;}
+  .thread-hint{font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  /* Capability */
+  .cap-card{position:relative;}
+  .demo-toggle{
+    position:absolute;top:18px;right:18px;
+    font-size:11px;font-weight:700;letter-spacing:0.04em;
+    background:#fff;border:1px solid var(--line);color:var(--muted);
+    padding:5px 10px;border-radius:6px;cursor:pointer;
+  }
+  .demo-toggle.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+
+  /* Value calculator */
+  .calc-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;}
+  @media(max-width:860px){.calc-layout{grid-template-columns:1fr;}}
+  .sliders{background:var(--card);border-radius:12px;padding:22px 24px;}
+  .slider-row{margin-bottom:20px;}
+  .slider-row:last-child{margin-bottom:0;}
+  .slider-row .row-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;}
+  .slider-row .row-top .val{font-weight:700;color:var(--purple);}
+  .slider-row input[type=range]{width:100%;accent-color:var(--coral);}
+
+  .results{display:flex;flex-direction:column;gap:14px;}
+  .stat-card{
+    background:var(--purple);color:#fff;
+    border-radius:12px;padding:20px 22px;
+  }
+  .stat-card .big{
+    font-family:Georgia,serif;font-size:34px;font-weight:700;
+    line-height:1;margin-bottom:6px;
+  }
+  .stat-card .lbl{font-size:12.5px;color:#D8CDEA;}
+  .stat-card.total{background:var(--coral);}
+  .stat-card.total .lbl{color:#FFE3DE;}
+  .disclaimer{font-size:11.5px;color:var(--muted);font-style:italic;margin-top:16px;line-height:1.5;}
+
+  /* Close */
+  .close-wrap{text-align:left;max-width:600px;}
+  .recap{background:var(--card);border-radius:12px;padding:22px 24px;margin-top:22px;}
+  .recap dt{font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-top:14px;}
+  .recap dt:first-child{margin-top:0;}
+  .recap dd{margin:4px 0 0;font-size:14.5px;font-weight:600;}
+
+  footer{padding:16px 40px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">Pants Labyrinth <span style="color:#B8ABD1;">×</span> <b>Braze</b> — Live Console</div>
+    <div class="clock-wrap">
+      <div>
+        <div class="segment-label" id="segLabel">Session clock</div>
+        <div class="clock" id="clockDisplay">00:00</div>
+      </div>
+      <div class="clock-controls">
+        <button id="startBtn">Start</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+    <nav class="rail" id="rail">
+      <button class="step" data-tab="me"><span class="n">1</span> Me</button>
+      <button class="step" data-tab="discovery"><span class="n">2</span> Discovery</button>
+      <button class="step" data-tab="capability"><span class="n">3</span> Capability</button>
+      <button class="step" data-tab="value"><span class="n">4</span> Value</button>
+      <button class="step" data-tab="close"><span class="n">5</span> Close</button>
+    </nav>
+
+    <main>
+      <div class="thread-banner" id="threadBanner">
+        <span class="tag">Priority thread</span>
+        <span id="threadBannerText"></span>
+      </div>
+
+      <!-- 1. ME -->
+      <section id="tab-me">
+        <div class="eyebrow">Introduction — 10 min</div>
+        <h1>A bit about me</h1>
+        <p class="sub">Anchor points only — deliver this live, don't read off the screen.</p>
+        <div class="grid">
+          <div class="card"><h3><span class="badge" style="background:#FF6B5B">1</span>Senior SE, LearnUpon</h3><p>Enterprise & mid-market pre-sales, UK & Ireland, across the core LMS and CreatePlus (AI authoring).</p></div>
+          <div class="card"><h3><span class="badge" style="background:#1F8E84">2</span>CRM-to-LMS POC</h3><p>Global specialist coordinating Salesforce & HubSpot integration opportunities across sales, product, engineering.</p></div>
+          <div class="card"><h3><span class="badge" style="background:#D99A1B">3</span>How I work</h3><p>Vibe-coder mindset — I build real internal tools with AI-assisted prototyping, not just talk about AI capability.</p></div>
+          <div class="card"><h3><span class="badge" style="background:#4A2E6F">4</span>Why Braze</h3><p>Want AI at the center of engagement decisions, not bolted on — plus more strategic scope than a single vertical.</p></div>
+        </div>
+      </section>
+
+      <!-- 2. DISCOVERY -->
+      <section id="tab-discovery" style="display:none;">
+        <div class="eyebrow">Task 1 — 10 min</div>
+        <h1>Discovery: find the priority thread</h1>
+        <p class="sub">Check each off as it's covered, and jot down what you actually hear. Four stakeholders, one 20-minute demo — the job is finding what unites them.</p>
+        <div class="progress-line" id="progressLine">0 of 4 covered</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+        <div class="qcard" data-q="1">
+          <div class="qcard-head">
+            <label><input type="checkbox" class="qcheck"><span class="qtitle">Priority &amp; trigger</span></label>
+          </div>
+          <div class="qtext">Which of the four RFP pillars does the CTO / Director actually sponsor — and what triggered this RFP now?</div>
+          <textarea placeholder="Notes from the AE / discovery call…"></textarea>
+        </div>
+        <div class="qcard" data-q="2">
+          <div class="qcard-head">
+            <label><input type="checkbox" class="qcheck"><span class="qtitle">Segment Fault pain</span></label>
+          </div>
+          <div class="qtext">What specifically breaks on targeting today — stale data, no real-time triggers, or weak segmentation logic?</div>
+          <textarea placeholder="Notes…"></textarea>
+        </div>
+        <div class="qcard" data-q="3">
+          <div class="qcard-head">
+            <label><input type="checkbox" class="qcheck"><span class="qtitle">Data foundation</span></label>
+          </div>
+          <div class="qtext">Is Snowflake the intended source of truth, and how is Contentful used for creative today?</div>
+          <textarea placeholder="Notes…"></textarea>
+        </div>
+        <div class="qcard" data-q="4">
+          <div class="qcard-head">
+            <label><input type="checkbox" class="qcheck"><span class="qtitle">Channel priority</span></label>
+          </div>
+          <div class="qtext">Web personalisation or WhatsApp — which matters more, and is the WhatsApp Business API already live?</div>
+          <textarea placeholder="Notes…"></textarea>
+        </div>
+
+        <div class="thread-input-wrap">
+          <label>Lock the priority thread</label>
+          <input type="text" id="threadInput" placeholder="e.g. Replacing Segment Fault to make real-time personalisation possible">
+          <div class="thread-hint">This carries through the Capability, Value and Close tabs so the demo stays anchored to one story.</div>
+        </div>
+      </section>
+
+      <!-- 3. CAPABILITY -->
+      <section id="tab-capability" style="display:none;">
+        <div class="eyebrow">Task 2 — 20 min</div>
+        <h1>From RFP language to Braze capability</h1>
+        <p class="sub">Mark each pillar as demoed live in Canvas. If time runs short, point at the remaining cards rather than rushing them.</p>
+        <div class="grid">
+          <div class="card cap-card">
+            <button class="demo-toggle" data-cap="1">Mark demoed</button>
+            <h3><span class="badge" style="background:#FF6B5B">1</span>Hyper-personalisation at scale</h3>
+            <p>Canvas triggered on live Snowflake behavioural data; Catalogs &amp; Connected Content pull real product/inventory into the message.</p>
+          </div>
+          <div class="card cap-card">
+            <button class="demo-toggle" data-cap="2">Mark demoed</button>
+            <h3><span class="badge" style="background:#1F8E84">2</span>AI &amp; optimisation</h3>
+            <p>Native multivariate path testing inside Canvas; BrazeAI Decisioning Studio for continuous, automated campaign optimisation.</p>
+          </div>
+          <div class="card cap-card">
+            <button class="demo-toggle" data-cap="3">Mark demoed</button>
+            <h3><span class="badge" style="background:#D99A1B">3</span>Cross-channel retention</h3>
+            <p>One Canvas spans push, email, in-app and WhatsApp from a single lifecycle trigger — no stitching Segment Fault to five tools.</p>
+          </div>
+          <div class="card cap-card">
+            <button class="demo-toggle" data-cap="4">Mark demoed</button>
+            <h3><span class="badge" style="background:#4A2E6F">4</span>Ecosystem integration</h3>
+            <p>Snowflake ingestion, Contentful via Connected Content, native SDKs for the React and React Native properties.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. VALUE -->
+      <section id="tab-value" style="display:none;">
+        <div class="eyebrow">Quantified value — adjust live</div>
+        <h1>What this is worth to Pants Labyrinth</h1>
+        <p class="sub">Move the sliders to match whatever the room tells you in discovery — this is a model to reason with out loud, not a fixed claim.</p>
+
+        <div class="calc-layout">
+          <div class="sliders">
+            <div class="slider-row">
+              <div class="row-top"><span>Campaigns / journeys launched per month</span><span class="val" id="v-campaigns">8</span></div>
+              <input type="range" id="s-campaigns" min="2" max="30" value="8">
+            </div>
+            <div class="slider-row">
+              <div class="row-top"><span>Hours saved per campaign (Canvas vs. dev-built)</span><span class="val" id="v-hours">6</span></div>
+              <input type="range" id="s-hours" min="1" max="20" value="6">
+            </div>
+            <div class="slider-row">
+              <div class="row-top"><span>Blended marketing / dev hourly cost (£)</span><span class="val" id="v-rate">45</span></div>
+              <input type="range" id="s-rate" min="20" max="120" value="45">
+            </div>
+            <div class="slider-row">
+              <div class="row-top"><span>Legacy tools retired (Segment Fault + point tools)</span><span class="val" id="v-tools">3</span></div>
+              <input type="range" id="s-tools" min="0" max="6" value="3">
+            </div>
+            <div class="slider-row">
+              <div class="row-top"><span>Average annual cost per retired tool (£k)</span><span class="val" id="v-toolcost">18</span></div>
+              <input type="range" id="s-toolcost" min="5" max="60" value="18">
+            </div>
+          </div>
+
+          <div class="results">
+            <div class="stat-card">
+              <div class="big" id="r-hours">576</div>
+              <div class="lbl">Hours saved per year building &amp; launching campaigns</div>
+            </div>
+            <div class="stat-card">
+              <div class="big" id="r-timeval">£25,920</div>
+              <div class="lbl">Value of time saved per year</div>
+            </div>
+            <div class="stat-card">
+              <div class="big" id="r-toolsave">£54,000</div>
+              <div class="lbl">Retired tool spend per year</div>
+            </div>
+            <div class="stat-card total">
+              <div class="big" id="r-total">£79,920</div>
+              <div class="lbl">Estimated total annual value</div>
+            </div>
+          </div>
+        </div>
+        <div class="disclaimer">Illustrative model built for this exercise, not a verified Braze customer benchmark. If challenged live, say so plainly and offer to pull real figures from Braze's value calculator or a comparable customer study.</div>
+      </section>
+
+      <!-- 5. CLOSE -->
+      <section id="tab-close" style="display:none;">
+        <div class="eyebrow">Q&amp;A — 15 min</div>
+        <h1>Let's talk it through</h1>
+        <div class="close-wrap">
+          <p class="sub">Recap before opening the floor:</p>
+          <dl class="recap">
+            <dt>Priority thread</dt>
+            <dd id="recapThread">Not set yet — lock it on the Discovery tab</dd>
+            <dt>Capability pillars demoed</dt>
+            <dd id="recapCap">0 of 4</dd>
+            <dt>Estimated annual value</dt>
+            <dd id="recapValue">£79,920</dd>
+          </dl>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>Nikhil — Interview presentation console. All figures are illustrative and editable live.</footer>
+</div>
+
+<script>
+(function(){
+  // ---- Tab navigation ----
+  const steps = document.querySelectorAll('.step');
+  const sections = {
+    me: document.getElementById('tab-me'),
+    discovery: document.getElementById('tab-discovery'),
+    capability: document.getElementById('tab-capability'),
+    value: document.getElementById('tab-value'),
+    close: document.getElementById('tab-close'),
+  };
+  const segDurations = { me:600, discovery:600, capability:1200, value:0, close:900 };
+  let currentTab = 'me';
+
+  function showTab(tab){
+    currentTab = tab;
+    Object.keys(sections).forEach(k=>{
+      sections[k].style.display = (k===tab) ? '' : 'none';
+    });
+    steps.forEach(s=> s.classList.toggle('active', s.dataset.tab===tab));
+    const labelMap = {me:'Introduction (10 min)', discovery:'Discovery (10 min)', capability:'Demo (20 min)', value:'Value review', close:'Q&A (15 min)'};
+    document.getElementById('segLabel').textContent = labelMap[tab];
+    resetClock(segDurations[tab]);
+    updateThreadBanner();
+  }
+  steps.forEach(s=> s.addEventListener('click', ()=> showTab(s.dataset.tab)));
+  showTab('me');
+
+  // ---- Clock ----
+  let remaining = segDurations.me, timerId = null, running = false;
+  const clockDisplay = document.getElementById('clockDisplay');
+  const startBtn = document.getElementById('startBtn');
+
+  function fmt(sec){
+    const m = Math.floor(Math.abs(sec)/60), s = Math.abs(sec)%60;
+    const sign = sec<0 ? '-' : '';
+    return sign + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+  function renderClock(){
+    clockDisplay.textContent = fmt(remaining);
+    clockDisplay.classList.toggle('warn', remaining <= 60);
+  }
+  function resetClock(duration){
+    remaining = duration;
+    running = false;
+    startBtn.textContent = 'Start';
+    clearInterval(timerId);
+    renderClock();
+  }
+  function tick(){
+    remaining -= 1;
+    renderClock();
+  }
+  startBtn.addEventListener('click', ()=>{
+    if (segDurations[currentTab] === 0) return; // no countdown on value tab
+    running = !running;
+    startBtn.textContent = running ? 'Pause' : 'Start';
+    if (running){ timerId = setInterval(tick, 1000); }
+    else { clearInterval(timerId); }
+  });
+  document.getElementById('resetBtn').addEventListener('click', ()=> resetClock(segDurations[currentTab]));
+  renderClock();
+
+  // ---- Discovery checklist ----
+  const checks = document.querySelectorAll('.qcheck');
+  const progressLine = document.getElementById('progressLine');
+  const progressFill = document.getElementById('progressFill');
+  function updateProgress(){
+    const total = checks.length;
+    const done = Array.from(checks).filter(c=>c.checked).length;
+    progressLine.textContent = done + ' of ' + total + ' covered';
+    progressFill.style.width = (done/total*100) + '%';
+    document.getElementById('recapCap') && null;
+  }
+  checks.forEach(c=> c.addEventListener('change', ()=>{
+    c.closest('.qcard').classList.toggle('done', c.checked);
+    updateProgress();
+  }));
+  updateProgress();
+
+  // ---- Priority thread ----
+  const threadInput = document.getElementById('threadInput');
+  const threadBanner = document.getElementById('threadBanner');
+  const threadBannerText = document.getElementById('threadBannerText');
+  const recapThread = document.getElementById('recapThread');
+  function updateThreadBanner(){
+    const text = threadInput.value.trim();
+    if (text && (currentTab==='capability' || currentTab==='value' || currentTab==='close')){
+      threadBanner.classList.add('show');
+      threadBannerText.textContent = text;
+    } else {
+      threadBanner.classList.remove('show');
+    }
+    recapThread.textContent = text || 'Not set yet — lock it on the Discovery tab';
+  }
+  threadInput.addEventListener('input', updateThreadBanner);
+
+  // ---- Capability demoed toggles ----
+  const capToggles = document.querySelectorAll('.demo-toggle');
+  const recapCap = document.getElementById('recapCap');
+  function updateCapRecap(){
+    const on = Array.from(capToggles).filter(b=>b.classList.contains('on')).length;
+    recapCap.textContent = on + ' of ' + capToggles.length;
+  }
+  capToggles.forEach(b=> b.addEventListener('click', ()=>{
+    b.classList.toggle('on');
+    b.textContent = b.classList.contains('on') ? 'Demoed ✓' : 'Mark demoed';
+    updateCapRecap();
+  }));
+  updateCapRecap();
+
+  // ---- Value calculator ----
+  const sCamp = document.getElementById('s-campaigns');
+  const sHours = document.getElementById('s-hours');
+  const sRate = document.getElementById('s-rate');
+  const sTools = document.getElementById('s-tools');
+  const sToolcost = document.getElementById('s-toolcost');
+  const vCamp = document.getElementById('v-campaigns');
+  const vHours = document.getElementById('v-hours');
+  const vRate = document.getElementById('v-rate');
+  const vTools = document.getElementById('v-tools');
+  const vToolcost = document.getElementById('v-toolcost');
+  const rHours = document.getElementById('r-hours');
+  const rTimeval = document.getElementById('r-timeval');
+  const rToolsave = document.getElementById('r-toolsave');
+  const rTotal = document.getElementById('r-total');
+  const recapValue = document.getElementById('recapValue');
+
+  function gbp(n){
+    return '£' + Math.round(n).toLocaleString('en-GB');
+  }
+  function recalc(){
+    const campaigns = +sCamp.value, hours = +sHours.value, rate = +sRate.value, tools = +sTools.value, toolcost = +sToolcost.value;
+    vCamp.textContent = campaigns;
+    vHours.textContent = hours;
+    vRate.textContent = rate;
+    vTools.textContent = tools;
+    vToolcost.textContent = toolcost;
+
+    const hoursPerYear = campaigns * hours * 12;
+    const timeValue = hoursPerYear * rate;
+    const toolSave = tools * toolcost * 1000;
+    const total = timeValue + toolSave;
+
+    rHours.textContent = hoursPerYear.toLocaleString('en-GB');
+    rTimeval.textContent = gbp(timeValue);
+    rToolsave.textContent = gbp(toolSave);
+    rTotal.textContent = gbp(total);
+    recapValue.textContent = gbp(total) + ' per year';
+  }
+  [sCamp,sHours,sRate,sTools,sToolcost].forEach(el=> el.addEventListener('input', recalc));
+  recalc();
+})();
+</script>
+</body>
+</html>
